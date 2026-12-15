@@ -1,5 +1,10 @@
-// Package gokafkaoutboxrelay is a small, dependency-free Go library: Transactional outbox relay from PostgreSQL to Kafka with idempotency, per-aggregate ordering, retries and Prometheus metrics
+// Package gokafkaoutboxrelay implements a transactional outbox relay that
+// publishes PostgreSQL outbox rows to Kafka with per-aggregate ordering,
+// at-least-once delivery, idempotent consumption and Prometheus metrics.
 //
-// The public API is every exported identifier of this root package. Functions are pure: they do
-// no I/O, keep no global mutable state and report invalid input through returned errors.
+// The relay claims unsent rows in batches with SELECT ... FOR UPDATE SKIP
+// LOCKED, publishes them with the aggregate id as the Kafka message key and
+// a stable event id header, and marks rows sent only after the broker
+// acknowledges. Consumers drop duplicates with the [Deduplicator], which
+// yields exactly-once visible effects even across crashes mid-batch.
 package gokafkaoutboxrelay

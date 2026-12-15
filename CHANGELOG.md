@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added a PostgreSQL-to-Kafka transactional outbox relay: batches claimed with `FOR UPDATE SKIP LOCKED`, aggregate id as the Kafka key, stable `event-id` header, idempotent consumer deduplication, exponential-backoff retries with a dead state for poison rows, and Prometheus metrics (published total, failures, lag seconds, batch duration) served on `/metrics`.
 - Initial project structure from the factory utility template.
