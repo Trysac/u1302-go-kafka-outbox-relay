@@ -1,34 +1,31 @@
 # Testing
 
-## Running
-
-```sh
-go test -cover .          # tests with coverage summary
-go run ./scripts/check    # every gate, as CI and the factory run it
-```
-
-## Policy
-
-- Statement coverage of the library (every package except `scripts/`) must stay at or above 80 %;
-  the gate fails below it.
-- Tests live in package `gokafkaoutboxrelay_test` and exercise the public API only. They assert every
-  observable effect: return values, returned errors (`errors.Is`) and their messages.
-- Prefer table-driven tests with `t.Run` subtests; document usage with runnable `Example`
-  functions, which `go test` verifies through their `// Output:` comments.
-- The race detector runs whenever cgo and a C compiler are available (always in Linux CI); the
-  gate prints why when it has to run without it.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order.
-
 ## Tiers
 
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance on small
-  fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Start the file with `//go:build conformance`; `scripts/check` adds `-tags=conformance` only in CI
-  (unless `FABRICA_CI=1`). The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools are installed
-  by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download against a pinned SHA-256), and
-  tagged tests skip cleanly when their tool is missing.
+**Unit (offline, deterministic).** The relay core is tested through the public
+API with in-memory fakes for `Store`, `Publisher`, the pgx `DB`/`Tx` surface and
+the Kafka producer, plus an injected clock and an injected wait function. These
+tests live in the package's `*_test.go` files. They cover validation of blank
+and oversized ids, payloads and headers, invalid rows next to valid ones,
+publish failures at each stage, retry backoff, dead marking, metrics updates
+and fault-injected crashes.
 
-## Layout
+**Integration (env-gated).** `TestRealPostgresKafkaCrashExactlyOnce` runs the
+crash scenario against real PostgreSQL and Kafka. It runs only when both
+`POSTGRES_URL` and `KAFKA_BROKERS` are set and otherwise skips with a visible
+warning, so the offline suite passes without any service.
 
-`<file>_test.go` sits next to the file it tests. Fixtures and golden files go in `testdata/`.
+## Commands
+
+```sh
+go test ./...         # offline suite
+go run ./scripts/check  # full gate: gofmt, vet, coverage, docs, secret scan
+POSTGRES_URL=postgres://localhost:5432/appdb KAFKA_BROKERS=localhost:9092 \
+  go test -run TestRealPostgresKafkaCrashExactlyOnce .
+```
+
+## Fixtures
+
+The integration test creates its own outbox rows, topic and aggregate ids
+(unique per run) and needs no recorded external answers; every other test is
+pure in-memory with injected time.

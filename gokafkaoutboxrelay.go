@@ -1,20 +1,25 @@
 package gokafkaoutboxrelay
 
-import (
-	"errors"
-	"strings"
-)
+import "context"
 
-// ErrBlank is returned when the input is empty or contains only whitespace.
-var ErrBlank = errors.New("gokafkaoutboxrelay: input is blank")
+// Store is the outbox persistence contract. Implementations must order
+// claimed rows by aggregate id, then creation time, then row id, so that
+// per-aggregate order is preserved, and must never return rows that are
+// already sent or dead.
+type Store interface {
+	// Claim returns up to limit unsent, non-dead rows. While a claim is in
+	// progress, MarkSent, MarkFailed or MarkDead finishes it.
+	Claim(ctx context.Context, limit int) ([]Event, error)
+	// MarkSent records that the given rows were published and acknowledged.
+	MarkSent(ctx context.Context, ids []string) error
+	// MarkFailed records one failed publish attempt for the given rows.
+	MarkFailed(ctx context.Context, ids []string) error
+	// MarkDead moves the given rows to a terminal dead state with a cause.
+	MarkDead(ctx context.Context, ids []string, cause error) error
+}
 
-// Normalize trims surrounding whitespace and lower-cases text.
-//
-// Blank input is rejected with [ErrBlank] instead of returning an empty string.
-func Normalize(text string) (string, error) {
-	trimmed := strings.TrimSpace(text)
-	if trimmed == "" {
-		return "", ErrBlank
-	}
-	return strings.ToLower(trimmed), nil
+// Publisher delivers events and returns only after the broker acknowledges
+// them.
+type Publisher interface {
+	Publish(ctx context.Context, events []Event) error
 }
