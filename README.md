@@ -3,7 +3,6 @@
 Transactional outbox relay from PostgreSQL to Kafka with idempotency,
 per-aggregate ordering, retries and Prometheus metrics.
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/Trysac/u1302-go-kafka-outbox-relay.svg)](https://pkg.go.dev/github.com/Trysac/u1302-go-kafka-outbox-relay)
 [![CI](https://github.com/Trysac/u1302-go-kafka-outbox-relay/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u1302-go-kafka-outbox-relay/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
